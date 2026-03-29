@@ -1,0 +1,51 @@
+# =========================
+# Backend (server-poc)
+# =========================
+/backup
+# compiled output
+backend/server-poc/dist
+backend/server-poc/node_modules
+backend/server-poc/build
+
+# Logs
+backend/server-poc/logs
+backend/server-poc/*.log
+backend/server-poc/npm-debug.log*
+backend/server-poc/pnpm-debug.log*
+backend/server-poc/yarn-debug.log*
+backend/server-poc/yarn-error.log*
+backend/server-poc/lerna-debug.log*
+
+# OS
+backend/server-poc/.DS_Store
+
+# Tests
+backend/server-poc/coverage
+backend/server-poc/.nyc_output
+
+# =========================
+# Frontend (user-management)
+# =========================
+frontend/user-management/node_modules/
+frontend/user-management/.next/
+frontend/user-management/build/
+
+# testing
+frontend/user-management/coverage
+
+# next.js
+frontend/user-management/.next/
+frontend/user-management/out/
+
+# production
+frontend/user-management/build
+
+# misc
+frontend/user-management/.DS_Store
+frontend/user-management/*.pem
+
+# debug
+frontend/user-management/npm-debug.log*
+
+# typescript
+frontend/user-management/*.tsbuildinfo
