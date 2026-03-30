@@ -172,7 +172,18 @@ export function UsersView() {
               sx={{ flexShrink: 0 }}
             >
               <Typography variant="body2" color="text.secondary" sx={{ pt: { sm: 0.5 } }}>
-                Welcome <strong>{authUser?.email ?? "—"}</strong>
+                Welcome{" "}
+                <strong>
+                  {authUser?.first_name || authUser?.last_name
+                    ? `${authUser.first_name} ${authUser.last_name}`.trim()
+                    : (authUser?.email ?? "—")}
+                </strong>
+                {authUser?.email ? (
+                  <>
+                    {" "}
+                    <span>({authUser.email})</span>
+                  </>
+                ) : null}
               </Typography>
               <Button
                 variant="outlined"

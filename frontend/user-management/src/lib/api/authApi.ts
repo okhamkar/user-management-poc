@@ -5,6 +5,8 @@ import { apiJson } from "@/lib/api/http";
 const loginResponseSchema = z.object({
   access_token: z.string(),
   token_type: z.string(),
+  first_name: z.string(),
+  last_name: z.string(),
 });
 
 export type LoginPayload = {

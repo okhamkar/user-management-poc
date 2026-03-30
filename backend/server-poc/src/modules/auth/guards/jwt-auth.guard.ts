@@ -1,4 +1,9 @@
-import { type CanActivate, type ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  type CanActivate,
+  type ExecutionContext,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtTokenService } from '../jwt-token.service';
 
 @Injectable()
@@ -12,11 +17,15 @@ export class JwtAuthGuard implements CanActivate {
     }>();
     const header = request.headers.authorization;
     if (!header?.toLowerCase().startsWith('bearer ')) {
-      throw new UnauthorizedException('Bearer token required');
+      throw new UnauthorizedException(
+        'Sign in first, or send a valid access token in the Authorization header.',
+      );
     }
     const token = header.slice(7).trim();
     if (!token) {
-      throw new UnauthorizedException('Bearer token required');
+      throw new UnauthorizedException(
+        'Sign in first, or send a valid access token in the Authorization header.',
+      );
     }
     const payload = await this.jwtTokenService.verifyAccessToken(token);
     request.user = payload;

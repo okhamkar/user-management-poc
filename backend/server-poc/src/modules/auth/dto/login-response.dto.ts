@@ -6,4 +6,10 @@ export class LoginResponseDto {
 
   @ApiProperty({ example: 'Bearer' })
   token_type!: 'Bearer';
+
+  @ApiProperty({ example: 'Onkar' })
+  first_name!: string;
+
+  @ApiProperty({ example: 'Khamkar' })
+  last_name!: string;
 }

@@ -30,11 +30,18 @@ export class JwtTokenService {
       const sub = payload.sub;
       const email = payload.email;
       if (typeof sub !== 'string' || typeof email !== 'string') {
-        throw new UnauthorizedException('Invalid token payload');
+        throw new UnauthorizedException(
+          'Your session is invalid. Please sign in again.',
+        );
       }
       return { sub, email };
-    } catch {
-      throw new UnauthorizedException('Invalid or expired token');
+    } catch (e) {
+      if (e instanceof UnauthorizedException) {
+        throw e;
+      }
+      throw new UnauthorizedException(
+        'Your session has expired. Please sign in again.',
+      );
     }
   }
 

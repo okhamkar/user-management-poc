@@ -1,13 +1,24 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+
 import { loginRequest } from "@/lib/api/authApi";
 import { setAuthCredentialsGetter } from "@/lib/api/authTokenStore";
 
-const STORAGE_KEY = "user-session";
+const STORAGE_KEY = "user-management.auth";
 
 export type AuthUser = {
   readonly email: string;
+  readonly first_name: string;
+  readonly last_name: string;
   readonly accessToken: string;
   readonly tokenType: string;
 };
@@ -42,7 +53,18 @@ function readAuthFromStorage(): AuthUser | null {
       localStorage.removeItem(STORAGE_KEY);
       return null;
     }
-    return parsed as AuthUser;
+    const p = parsed as Record<string, unknown>;
+    const first_name =
+      typeof p.first_name === "string" ? p.first_name : "";
+    const last_name =
+      typeof p.last_name === "string" ? p.last_name : "";
+    return {
+      email: (parsed as AuthUser).email,
+      first_name,
+      last_name,
+      accessToken: (parsed as AuthUser).accessToken,
+      tokenType: (parsed as AuthUser).tokenType,
+    };
   } catch {
     localStorage.removeItem(STORAGE_KEY);
     return null;
@@ -70,8 +92,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   useEffect(() => {
     const stored = readAuthFromStorage();
-    // Hydrate token getter + state in the same client effect so protected API
-    // calls don't hit "Not authenticated" during the initial mount.
     setAuthCredentialsGetter(() =>
       stored
         ? { accessToken: stored.accessToken, tokenType: stored.tokenType }
@@ -86,6 +106,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     const response = await loginRequest({ email, password });
     const next: AuthUser = {
       email,
+      first_name: response.first_name,
+      last_name: response.last_name,
       accessToken: response.access_token,
       tokenType: response.token_type,
     };

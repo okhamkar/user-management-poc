@@ -2,6 +2,8 @@ import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGu
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { CreateUserDto } from './dto/create-user.dto';
+import { ListUsersQueryDto } from './dto/list-users-query.dto';
+import { PaginatedUsersResponseDto } from './dto/paginated-users-response.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { UsersService } from './users.service';
@@ -14,18 +16,22 @@ export class UsersController {
   @Get()
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearer')
-  @ApiOperation({ summary: 'List users (non-deleted)' })
-  findAll(): Promise<UserResponseDto[]> {
-    return this.usersService.findAll();
+  @ApiOperation({
+    summary: 'List users (paginated; excludes soft-deleted)',
+  })
+  findAll(
+    @Query() query: ListUsersQueryDto,
+  ): Promise<PaginatedUsersResponseDto> {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    return this.usersService.findAllPaginated(page, limit);
   }
-
 
   @Post()
   @ApiOperation({ summary: 'Create user' })
   create(@Body() dto: CreateUserDto): Promise<UserResponseDto> {
     return this.usersService.create(dto);
   }
-
 
   @Patch(':id')
   @Post(':id')
@@ -39,7 +45,6 @@ export class UsersController {
     return this.usersService.update(id, dto);
   }
 
-
   @Delete(':id/permanent')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('bearer')
@@ -47,7 +52,6 @@ export class UsersController {
   hardDelete(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.usersService.hardDelete(id);
   }
-
 
   @Delete(':id')
   @UseGuards(JwtAuthGuard)

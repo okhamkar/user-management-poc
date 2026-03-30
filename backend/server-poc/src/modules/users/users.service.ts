@@ -8,9 +8,12 @@ import { InjectRepository } from '@nestjs/typeorm';
 import * as bcrypt from 'bcrypt';
 import { QueryFailedError, Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
+import { PaginatedUsersResponseDto } from './dto/paginated-users-response.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { User } from './entities/user.entity';
+
+const USER_NOT_FOUND = 'We couldn’t find a user with that ID.';
 
 @Injectable()
 export class UsersService {
@@ -26,11 +29,28 @@ export class UsersService {
     );
   }
 
-  async findAll(): Promise<UserResponseDto[]> {
-    const rows = await this.repository.find({
+  async findAllPaginated(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedUsersResponseDto> {
+    const safePage = Math.max(1, page);
+    const safeLimit = Math.min(100, Math.max(1, limit));
+    const [rows, total] = await this.repository.findAndCount({
       order: { created_at: 'DESC' },
+      skip: (safePage - 1) * safeLimit,
+      take: safeLimit,
     });
-    return rows.map((u) => UserResponseDto.fromEntity(u));
+    const totalPages = total === 0 ? 0 : Math.ceil(total / safeLimit);
+    return {
+      count: total,
+      data: rows.map((u) => UserResponseDto.fromEntity(u)),
+      meta: {
+        page: safePage,
+        limit: safeLimit,
+        total,
+        totalPages,
+      },
+    };
   }
 
   async create(dto: CreateUserDto): Promise<UserResponseDto> {
@@ -46,7 +66,9 @@ export class UsersService {
       return UserResponseDto.fromEntity(saved);
     } catch (e) {
       if (this.isDuplicateEmailError(e)) {
-        throw new ConflictException('Email already registered');
+        throw new ConflictException(
+          'That email is already registered. Try signing in or use a different email.',
+        );
       }
       throw e;
     }
@@ -55,7 +77,7 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto): Promise<UserResponseDto> {
     const user = await this.repository.findOne({ where: { id } });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_NOT_FOUND);
     }
     if (dto.first_name !== undefined) {
       user.first_name = dto.first_name;
@@ -74,7 +96,9 @@ export class UsersService {
       return UserResponseDto.fromEntity(saved);
     } catch (e) {
       if (this.isDuplicateEmailError(e)) {
-        throw new ConflictException('Email already in use');
+        throw new ConflictException(
+          'That email is already linked to another account.',
+        );
       }
       throw e;
     }
@@ -83,23 +107,31 @@ export class UsersService {
   async softDelete(id: string): Promise<void> {
     const result = await this.repository.softDelete({ id });
     if (result.affected === 0) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_NOT_FOUND);
     }
   }
 
   async hardDelete(id: string): Promise<void> {
     const result = await this.repository.delete({ id });
     if (result.affected === 0) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_NOT_FOUND);
     }
   }
 
   async findOneByIdOrFail(id: string): Promise<UserResponseDto> {
     const user = await this.repository.findOne({ where: { id } });
     if (!user) {
-      throw new NotFoundException('User not found');
+      throw new NotFoundException(USER_NOT_FOUND);
     }
     return UserResponseDto.fromEntity(user);
+  }
+
+  async findByIdOrFailEntity(id: string): Promise<User> {
+    const user = await this.repository.findOne({ where: { id } });
+    if (!user) {
+      throw new NotFoundException(USER_NOT_FOUND);
+    }
+    return user;
   }
 
   async findByEmailWithPassword(email: string): Promise<User | null> {
